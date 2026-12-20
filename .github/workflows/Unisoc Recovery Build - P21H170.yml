@@ -87,22 +87,20 @@ jobs:
         cd twrp
         git clone -b main https://github.com/rtyutechstudio/unisoc-twrp-sourcecode_patch.git ./patch/unisoc-patch
 
-    - name: Apply Unisoc DRM patch
-      run: |
-        cd twrp
-        PATCH_FILE="./patch/unisoc-patch/graphics_drm.cpp"
-        TARGET_FILE="./bootable/recovery/minuitwrp/graphics_drm.cpp"
-        if [ -f "$PATCH_FILE" ]; then
-          echo "Applying Unisoc DRM patch..."
-          cp -f "$PATCH_FILE" "$TARGET_FILE"
-          echo "Patch applied successfully."
-        else
-          echo "Patch file not found, skipping."
-        fi
+          - name: Apply Unisoc DRM patch
+        run: |
+          cd twrp
+          PATCH_FILE="$(find ./patch/unisoc-patch -maxdepth 1 -name 'graphics_drm.cpp*' -type f | head -1)"
+          TARGET_FILE="./bootable/recovery/minuitwrp/graphics_drm.cpp"
+          if [ -n "$PATCH_FILE" ] && [ -f "$PATCH_FILE" ]; then
+            echo "Applying Unisoc DRM patch from: $PATCH_FILE"
+            cp -f "$PATCH_FILE" "$TARGET_FILE"
+            echo "Patch applied successfully."
+          else
+            echo "::error::DRM patch file not found - aborting build"
+            exit 1
+          fi
 
-    # ========== 新增：内核完整性校验检测 ==========
-    # P21H170 的 prebuilt/Image 内检测到 "BBK:recovery.img is destroyed" 校验。
-    # 若未绕过，刷入自制 recovery 会触发 kernel panic。此处仅提示，不自动修改。
     - name: Check kernel integrity check (BBK panic)
       run: |
         cd twrp
